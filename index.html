@@ -3,6 +3,8 @@
 .share-button{background:#e8f3ec;color:#22634e;border-color:#b8d5c5;font-weight:650}.share-notice{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#e8f3ec;padding:10px 14px;color:#225c47;border-bottom:1px solid #c7dfd0}.share-notice[hidden]{display:none}.share-notice b{display:block;font-size:14px}.share-notice span{display:block;font-size:12px}.share-notice button{font-size:12px;background:white}dialog{padding:24px;border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #20372e45;width:min(460px,calc(100vw - 30px));color:var(--ink)}dialog::backdrop{background:#192b2566;backdrop-filter:blur(2px)}.dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.dialog-head h2{font-size:22px;margin:0 0 5px}.dialog-head p{color:var(--muted);font-size:14px;margin:0 0 14px}.dialog-head button{border:0;font-size:22px;padding:0 8px}.share-preview{background:#edf1ee;border-radius:10px;height:170px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:17px}.share-preview canvas{width:100%;height:100%;object-fit:contain}.share-link-label{display:block;font-size:14px;margin-bottom:7px;font-weight:600}.share-link-row{display:flex;gap:8px}.share-link-row input{flex:1;font-size:13px;min-width:0;color:#59635d}#nativeShare{width:100%;margin-top:10px}#shareNote,#shareLength{color:var(--muted);font-size:13px;margin:14px 0 0;line-height:1.6}#shareLength{color:#a0602a}#toast{z-index:20}@media(max-width:760px){.share-notice{padding:8px}.share-notice span{font-size:11px}.share-notice button{white-space:normal;max-width:90px}dialog{padding:18px}}
 
 .hint,.issue,.success{font-size:12px;line-height:1.5;margin:9px 0 0;color:var(--muted)}.issue,.success{padding:9px;border-radius:7px}.issue{color:#a43c2a;background:#fff1e9}.success{color:#24644e;background:#eaf5ed}.conflict-item{white-space:normal;text-align:left;display:block;width:100%;margin:5px 0;font-size:12px;color:#a43c2a;background:#fff7f1;border-color:#efd5c9}.field select{font-size:13px;padding:8px 5px}.tools{flex-wrap:wrap}.tools #doors.active{background:#dceee3;color:#22634e}.status{min-height:42px;height:auto;white-space:normal;flex-wrap:wrap;padding:8px 14px}.inspector .fields+.fields{margin-top:10px}@media(min-width:1051px){main{grid-template-columns:240px minmax(280px,1fr) 290px}}
+
+.diagnostic{margin-top:12px;border:1px solid #eed9cf;border-radius:10px;padding:10px;background:#fffaf7}.diag-head{display:grid;grid-template-columns:1fr auto;gap:2px;align-items:baseline;padding-bottom:10px;border-bottom:1px solid #f0dfd5}.diag-head span{grid-column:1/-1;font-size:12px;color:#8c5848}.diag-head strong{font-size:30px;line-height:1.2;letter-spacing:-.8px;color:#a23f2c;font-variant-numeric:tabular-nums}.diag-head small{font-size:12px;color:#85766e}.leaf-result{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:8px 0 0}.leaf-result b{color:#8c4432}.diag-cause{font-size:11px;color:#a15e4c;margin:2px 0 6px}.move-result{border-top:1px solid #f0dfd5;margin-top:12px;padding-top:10px}.move-result h4{font-size:12px;margin:0 0 5px}.move-best{font-size:12px;color:#24644e;font-weight:650;background:#eaf5ed;border-radius:6px;padding:7px;margin:4px 0 8px}.move-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px}.move-option{display:flex;flex-direction:column;gap:2px;border:1px solid #eaded6;background:#fff;padding:6px;border-radius:6px;font-size:11px;color:#717a76}.move-option b{font-size:14px;font-variant-numeric:tabular-nums;color:#403d36}.move-option.recommended{border-color:#94bda5;background:#edf7ef}.move-option.blocked{background:#f4f1ee;color:#a17b6a}.move-option.blocked b{color:#a17b6a}.move-option small{font-size:10px;white-space:normal}
 </style></head><body>
 <header><div class="brand"><span class="logo">筑</span><div><b>筑间</b><small>房间设计工作室</small></div></div><div class="project"><input id="name" value="我的房间" aria-label="方案名称"><span id="saved">已保存在本机</span></div><div class="head-actions"><button id="undo" title="撤销 Ctrl+Z">↶ 撤销</button><button id="redo" title="重做 Ctrl+Y">↷ 重做</button><button id="export">导出方案</button><button class="share-button" id="share">分享设计</button><button class="primary" id="save">保存</button></div></header>
 <main><aside class="catalog"><div class="side-head"><h2>家具库</h2><p>点击添加，或拖入画布</p></div><input id="search" placeholder="搜索家具…" aria-label="搜索家具"><div id="categories" class="categories"></div><div class="cards" id="cards"></div><button class="custom" id="custom">＋ 自定义家具</button><div class="side-note">尺寸均为常见示例，可按你实际购买的家具调整。</div></aside>
@@ -111,21 +113,88 @@ function renderProps(){
  if(i.type==='window'){let win=section('窗户高度 · cm');fields(win,[field('窗台离地',i,'sill',0,600,.1)]);note(win,'窗顶离地 '+round(i.sill+i.h)+' cm'+(i.sill+i.h>state.room.h?' · 超出层高':''),i.sill+i.h>state.room.h?'issue':'hint')}
  if(cabinet(i)||i.type==='door'){let door=section(i.type==='door'?'房门开启':'柜门开启');fields(door,[selectField('门型',i.doorMode,[['none','无门 / 开放式'],['hinged','平开门'],['sliding','推拉门']],v=>i.doorMode=v)]);
  if(i.doorMode!=='none'){fields(door,[numberField('门扇数量',i.leaves,v=>i.leaves=Math.round(v),1,6,1)]);}
- if(i.doorMode==='hinged'){fields(door,[numberField('开启角度 (°)',i.openAngle,v=>i.openAngle=v,0,180,1),...(i.type==='door'?[selectField('开启方向',i.swing,[['in','向内 / 正面'],['out','向外 / 背面']],v=>i.swing=v)]:[])]);let arr=i.hinges.map((h,k)=>selectField('第 '+(k+1)+' 扇铰链',h,[['left','左铰链'],['right','右铰链']],v=>i.hinges[k]=v));fields(door,arr);note(door,'每扇门从家具正面看，由左至右编号。门扇等宽，正面朝向随家具旋转。');let issues=sweepIssues(i);note(door,issues.length?'⚠ 开门受阻：'+issues.join('、'):i.openAngle===0?'当前为关闭状态':'✓ 当前开启范围无碰撞',issues.length?'issue':'success');}
+ if(i.doorMode==='hinged'){fields(door,[numberField('开启角度 (°)',i.openAngle,v=>i.openAngle=v,0,180,1),...(i.type==='door'?[selectField('开启方向',i.swing,[['in','向内 / 正面'],['out','向外 / 背面']],v=>i.swing=v)]:[])]);let arr=i.hinges.map((h,k)=>selectField('第 '+(k+1)+' 扇铰链',h,[['left','左铰链'],['right','右铰链']],v=>i.hinges[k]=v));fields(door,arr);note(door,'每扇门从家具正面看，由左至右编号。门扇等宽，正面朝向随家具旋转。');let issues=sweepIssues(i);note(door,issues.length?'⚠ 开门受阻：'+issues.join('、'):i.openAngle===0?'当前为关闭状态':'✓ 当前开启范围无碰撞',issues.length?'issue':'success');if(issues.length){let diag=doorDiagnosis(i);if(diag)renderDiagnosis(door,i,diag)}}
  else if(i.doorMode==='sliding'){fields(door,[numberField('滑动开启 (%)',i.slide,v=>i.slide=v,0,100,1)]);note(door,'推拉门示意沿柜体正面横移，不占用额外转动空间。','success')}
  }
  }
- let conflicts=section('开门碰撞检测');let any=false;for(let obj of state.items){let issues=sweepIssues(obj);if(!issues.length)continue;any=true;let btn=document.createElement('button');btn.className='conflict-item';btn.textContent=obj.name+' → '+issues.join('、');btn.onclick=()=>{sel=obj.id;renderProps();draw()};conflicts.append(btn)}if(!any)note(conflicts,'当前平开门扫过范围无碰撞。','success');
+ let conflicts=section('开门碰撞检测');let any=false;for(let obj of state.items){let issues=sweepIssues(obj);if(!issues.length)continue;any=true;let btn=document.createElement('button');btn.className='conflict-item';let diag=doorDiagnosis(obj,false);btn.textContent=obj.name+' → '+issues.join('、')+(diag?' · 最多 '+diag.limit.toFixed(1)+'°':'');btn.onclick=()=>{sel=obj.id;renderProps();draw()};conflicts.append(btn)}if(!any)note(conflicts,'当前平开门扫过范围无碰撞。','success');
  let layers=section('家具清单 · '+state.items.length),list=document.createElement('div');list.className='itemList';state.items.forEach(i=>{let b=document.createElement('button');b.className=i.id===sel?'active':'';let n=document.createTextNode(i.name),s=document.createElement('span');s.textContent=i.w+'×'+i.d;b.append(n,s);b.onclick=()=>{sel=i.id;renderProps();draw()};list.append(b)});layers.append(list)
 }
 function nearestWall(p){let r=state.room;return Object.entries({top:Math.abs(p.y),right:Math.abs(r.w-p.x),bottom:Math.abs(r.d-p.y),left:Math.abs(p.x)}).sort((a,b)=>a[1]-b[1])[0][0]}
 function placeWall(i){if(!opening(i)||i.wallSide==='free')return;let r=state.room,v=i.wallSide;let horizontal=v==='top'||v==='bottom';i.offset=round(clamp(i.offset,0,Math.max(0,(horizontal?r.w:r.d)-i.w)));i.r={top:0,right:90,bottom:180,left:270}[v];i.x=horizontal?i.offset:v==='right'?r.w-i.d:0;i.y=horizontal?(v==='bottom'?r.d-i.d:0):i.offset;}
 function localPoint(i,x,y){let b=bounds(i),t=i.r*Math.PI/180,dx=x-i.w/2,dy=y-i.d/2;return {x:i.x+b.w/2+dx*Math.cos(t)-dy*Math.sin(t),y:i.y+b.d/2+dx*Math.sin(t)+dy*Math.cos(t)}}
-function sweeps(i){if(i.doorMode!=='hinged'||!i.openAngle||!(cabinet(i)||i.type==='door'))return [];let arr=[],len=i.w/i.leaves,y=i.type==='door'?i.d/2:i.d,dir=i.type==='door'&&i.swing==='out'?-1:1;for(let k=0;k<i.leaves;k++){let left=i.hinges[k]==='left',hx=(k+(left?0:1))*len,hinge=localPoint(i,hx,y),arc=[];let n=Math.ceil(i.openAngle/4);for(let j=0;j<=n;j++){let a=i.openAngle*j/n*Math.PI/180;arc.push(localPoint(i,hx+(left?1:-1)*len*Math.cos(a),y+dir*len*Math.sin(a)))}arr.push({hinge,arc,tip:arc[arc.length-1],poly:[hinge,...arc]})}return arr}
-// Separating axis theorem: intersect positive-area convex sweep and furniture footprint.
-function polygonsOverlap(a,b){for(let poly of [a,b])for(let k=0;k<poly.length;k++){let p=poly[k],q=poly[(k+1)%poly.length],dx=q.y-p.y,dy=p.x-q.x,l=Math.hypot(dx,dy);if(l<1e-7)continue;let project=ps=>ps.map(t=>(t.x*dx+t.y*dy)/l),A=project(a),B=project(b);if(Math.max(...A)<=Math.min(...B)+.02||Math.max(...B)<=Math.min(...A)+.02)return false}return true}
+// Door geometry: use a circumscribed polygon for collision tests, so the curved
+// sweep is never underestimated (2° arc segments; drawing uses the true arc).
+function leafSweep(i,k,angle=i.openAngle){
+ if(i.doorMode!=='hinged'||angle<=0||!(cabinet(i)||i.type==='door'))return null;
+ let len=i.w/i.leaves,y=i.type==='door'?i.d/2:i.d,dir=i.type==='door'&&i.swing==='out'?-1:1,left=i.hinges[k]==='left',hx=(k+(left?0:1))*len,hinge=localPoint(i,hx,y);
+ const point=(a,r=len)=>localPoint(i,hx+(left?1:-1)*r*Math.cos(a),y+dir*r*Math.sin(a));
+ let n=Math.ceil(angle/2),step=angle/n*Math.PI/180,arc=[],poly=[hinge,point(0)];
+ for(let j=0;j<=n;j++){arc.push(point(j*step));if(j<n)poly.push(point((j+.5)*step,len/Math.cos(step/2)))}
+ poly.push(arc[arc.length-1]);return {hinge,arc,tip:arc[arc.length-1],poly,k};
+}
+function sweeps(i,angle=i.openAngle){if(i.doorMode!=='hinged'||!angle)return [];return Array.from({length:i.leaves},(_,k)=>leafSweep(i,k,angle)).filter(Boolean)}
+function projectPoly(poly,dx,dy){let lo=Infinity,hi=-Infinity;for(let p of poly){let v=p.x*dx+p.y*dy;lo=Math.min(lo,v);hi=Math.max(hi,v)}return [lo,hi]}
+function axes(poly){let arr=[];for(let k=0;k<poly.length;k++){let p=poly[k],q=poly[(k+1)%poly.length],dx=q.y-p.y,dy=p.x-q.x,l=Math.hypot(dx,dy);if(l>1e-7)arr.push([dx/l,dy/l])}return arr}
+function bbox(poly){let [x,X]=projectPoly(poly,1,0),[y,Y]=projectPoly(poly,0,1);return {x,X,y,Y}}
+const EPS=1e-5;
+function polygonsOverlap(a,b){let A=bbox(a),B=bbox(b);if(A.X<=B.x+EPS||B.X<=A.x+EPS||A.Y<=B.y+EPS||B.Y<=A.y+EPS)return false;for(let [dx,dy] of [...axes(a),...axes(b)]){let [lo,hi]=projectPoly(a,dx,dy),[l,h]=projectPoly(b,dx,dy);if(hi<=l+EPS||h<=lo+EPS)return false}return true}
 function footprint(i){let b=bounds(i);return [{x:i.x,y:i.y},{x:i.x+b.w,y:i.y},{x:i.x+b.w,y:i.y+b.d},{x:i.x,y:i.y+b.d}]}
-function sweepIssues(i){let sw=sweeps(i);if(!sw.length)return [];let issues=new Set(),r=state.room;for(let s of sw){if(!(i.type==='door'&&i.swing==='out')&&s.poly.some(p=>p.x<-.1||p.y<-.1||p.x>r.w+.1||p.y>r.d+.1))issues.add('墙面 / 房间边界');for(let j of state.items){if(j.id===i.id||['rug','door','window'].includes(j.type))continue;if(polygonsOverlap(s.poly,footprint(j)))issues.add(j.name)}for(let j of state.items){if(j.id===i.id)continue;if(sweeps(j).some(t=>polygonsOverlap(s.poly,t.poly)))issues.add(j.name+'（门扇开启区）')}}return [...issues]}
+function solidFurniture(i){return !['rug','door','window'].includes(i.type)}
+function hitsWall(i,s){let r=state.room;if(i.type==='door'&&i.swing==='out')return false;return s.poly.some(p=>p.x<-.001||p.y<-.001||p.x>r.w+.001||p.y>r.d+.001)}
+function obstaclesFor(i){let res=[];for(let j of state.items){if(j.id===i.id)continue;if(solidFurniture(j))res.push({item:j,name:j.name,kind:'body',poly:footprint(j)});for(let t of sweeps(j))res.push({item:j,name:j.name+'（门扇开启区）',kind:'sweep',poly:t.poly})}return res}
+function contacts(i,t,obs){let out=obs.filter(o=>polygonsOverlap(t.poly,o.poly));if(hitsWall(i,t))out.push({item:null,name:'墙面 / 房间边界',kind:'wall'});return out}
+function sweepIssues(i){let sw=sweeps(i);if(!sw.length)return [];let obs=obstaclesFor(i);return [...new Set(sw.flatMap(t=>contacts(i,t,obs).map(o=>o.name)))]}
+// Earliest obstruction is monotone as the swept sector grows; binary search
+// the first contact independently for each leaf (not just the final position).
+function openingLimit(i,k,obs,target=i.openAngle){
+ let full=leafSweep(i,k,target);if(!full)return 0;let hit=contacts(i,full,obs);if(!hit.length)return target;
+ let lo=0,hi=target;for(let n=0;n<18&&hi-lo>.002;n++){let mid=(lo+hi)/2,t=leafSweep(i,k,mid);if(contacts(i,t,hit.filter(o=>o.poly)).length)hi=mid;else lo=mid}
+ return Math.max(0,Math.floor((lo+1e-8)*10)/10);
+}
+// For a given direction, SAT yields the entire open interval of translations
+// for which two convex polygons overlap. Merge intervals to find the first
+// clear position, including adjacent doors instead of skipping over valid gaps.
+function translationInterval(fixed,moving,v){
+ let lo=-Infinity,hi=Infinity;
+ for(let [dx,dy] of [...axes(fixed),...axes(moving)]){
+ let [a,b]=projectPoly(fixed,dx,dy),[c,d]=projectPoly(moving,dx,dy),speed=v.x*dx+v.y*dy;
+ if(Math.abs(speed)<1e-8){if(b<=c+EPS||d<=a+EPS)return null;continue}
+ let l=(a-d+EPS)/speed,h=(b-c-EPS)/speed;if(l>h)[l,h]=[h,l];lo=Math.max(lo,l);hi=Math.min(hi,h);if(lo>=hi)return null;
+ }return [lo,hi]
+}
+const moveDirs=[{name:'向左',x:-1,y:0},{name:'向右',x:1,y:0},{name:'向上',x:0,y:-1},{name:'向下',x:0,y:1}];
+function firstClear(intervals){
+ let d=0;for(let n=0;n<=intervals.length;n++){let next=intervals.find(([a,b])=>d>a&&d<b);if(!next)break;d=Math.max(Math.round(d*10+1)/10,Math.ceil((next[1]-1e-8)*10)/10)}return d
+}
+function movementOptions(i,j,sw){
+ let moving=[...(solidFurniture(j)?[footprint(j)]:[]),...sweeps(j).map(t=>t.poly)],r=state.room,b=bounds(j);
+ return moveDirs.map(v=>{
+  let intervals=[];for(let t of sw)for(let p of moving){let interval=translationInterval(t.poly,p,v);if(interval&&interval[1]>0)intervals.push(interval)}
+  let minimum=firstClear(intervals),all=[...intervals];
+  if(solidFurniture(j))for(let o of state.items){if(o.id===j.id||!solidFurniture(o))continue;let interval=translationInterval(footprint(o),footprint(j),v);if(interval&&interval[1]>0)all.push(interval)}
+  let d=firstClear(all),pos={...j,x:j.x+v.x*d,y:j.y+v.y*d},valid=true,reason='';
+  if(opening(j)&&j.wallSide!=='free'&&((['top','bottom'].includes(j.wallSide)&&v.y)||(['left','right'].includes(j.wallSide)&&v.x))){valid=false;reason='固定墙面'}
+  else if(pos.x<-.001||pos.y<-.001||pos.x+b.w>r.w+.001||pos.y+b.d>r.d+.001){valid=false;reason=d>minimum?'其他家具或墙面限制':'超出房间'}
+  else{let hit=state.items.find(o=>o.id!==j.id&&collision(pos,o));if(hit){valid=false;reason='会碰到 '+hit.name}}
+  return {...v,d:valid?d:minimum,minimum,valid,reason}
+ });
+}
+function doorDiagnosis(i,includeMoves=true){let sw=sweeps(i);if(!sw.length)return null;let obs=obstaclesFor(i),leaf=sw.map(t=>({k:t.k,hit:contacts(i,t,obs)}));if(!leaf.some(l=>l.hit.length))return null;
+ for(let l of leaf)l.limit=l.hit.length?openingLimit(i,l.k,obs):i.openAngle;
+ let blocked=new Map();for(let l of leaf)for(let o of l.hit)if(o.item)blocked.set(o.item.id,o.item);
+ return {limit:Math.min(...leaf.map(l=>l.limit)),leaf,moves:includeMoves?[...blocked.values()].map(j=>({item:j,options:movementOptions(i,j,sw)})):[]};
+}
+function renderDiagnosis(parent,i,diag){
+ let el=document.createElement('div');el.className='diagnostic';parent.append(el);
+ let header=document.createElement('div');header.className='diag-head';let caption=document.createElement('span');caption.textContent='当前布局 · 最大无碰撞开启角';let value=document.createElement('strong');value.textContent=diag.limit.toFixed(1)+'°';let target=document.createElement('small');target.textContent='目标 '+i.openAngle+'°';header.append(caption,value,target);el.append(header);
+ for(let l of diag.leaf){let p=document.createElement('div');p.className='leaf-result';let name=document.createElement('span');name.textContent='第 '+(l.k+1)+' 扇';let limit=document.createElement('b');limit.textContent=l.hit.length?'约 '+l.limit.toFixed(1)+'°':'可开至 '+i.openAngle+'°';p.append(name,limit);el.append(p);if(l.hit.length)note(el,l.hit.map(o=>o.name).filter((x,k,a)=>a.indexOf(x)===k).join('、'),'diag-cause')}
+ for(let {item:j,options} of diag.moves){let group=document.createElement('div');group.className='move-result';let h=document.createElement('h4');h.textContent='移动 '+j.name+'，达到 '+i.openAngle+'°';group.append(h);let possible=options.filter(o=>o.valid).sort((a,b)=>a.d-b.d),best=possible[0];
+ note(group,best?'推荐 '+best.name+'至少 '+best.d.toFixed(1)+' cm':'四个直线方向暂无可行位置，可调整其他家具或柜门。',best?'move-best':'issue');
+ let list=document.createElement('div');list.className='move-grid';for(let o of options){let opt=document.createElement('div');opt.className='move-option'+(o===best?' recommended':'')+(!o.valid?' blocked':'');let a=document.createElement('span');a.textContent=o.name;let b=document.createElement('b');b.textContent=o.d.toFixed(1)+' cm';opt.append(a,b);if(!o.valid||o.d>o.minimum){let c=document.createElement('small');c.textContent=o.valid?'避开柜门需 '+o.minimum.toFixed(1)+' cm，含家具避让':o.reason;opt.append(c)}list.append(opt)}group.append(list);el.append(group);}
+ if(diag.leaf.some(l=>l.hit.some(o=>o.kind==='wall')))note(el,'墙面限制不能通过挪动其他家具解决。请调整柜体位置或门的开启方向。','issue');
+ note(el,'角度按门扇首次碰撞计算；移动量为沿平面四个方向避开本柜门开启区的估算，已检查目标位置的房间边界和家具本体重叠。多件障碍需分别调整；不检查移动路径、其他柜门的新冲突、门把手及安装余量。建议额外预留 1–2 cm。');
+}
 function drawSweeps(s,fill){for(let i of state.items){let sw=sweeps(i),bad=sweepIssues(i).length>0;ctx.strokeStyle=bad?'#ba422e':'#2c8064';ctx.fillStyle=bad?'#c64d3225':'#28846120';for(let t of sw){let path=ps=>{ctx.beginPath();ps.forEach((p,k)=>k?ctx.lineTo(p.x*s,p.y*s):ctx.moveTo(p.x*s,p.y*s))};if(fill){path(t.poly);ctx.closePath();ctx.fill()}else{ctx.setLineDash([4,3]);ctx.lineWidth=1.3;path(t.arc);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=3;path([t.hinge,t.tip]);ctx.stroke();ctx.beginPath();ctx.arc(t.hinge.x*s,t.hinge.y*s,3,0,Math.PI*2);ctx.fillStyle=ctx.strokeStyle;ctx.fill()}}}}
 function slidingPanels(i){if(i.doorMode!=='sliding')return [];let len=i.w/i.leaves,arr=[];for(let k=0;k<i.leaves;k++){let shift=(k%2===0&&k+1<i.leaves?len:0)*i.slide/100, y=(i.type==='door'?i.d/2:i.d)-(k%2)*3;arr.push([localPoint(i,k*len+shift,y),localPoint(i,(k+1)*len+shift,y)])}return arr}
 function drawSliding(s){for(let i of state.items){ctx.strokeStyle='#28785f';ctx.lineWidth=3;for(let [a,b] of slidingPanels(i)){ctx.beginPath();ctx.moveTo(a.x*s,a.y*s);ctx.lineTo(b.x*s,b.y*s);ctx.stroke()}}}
