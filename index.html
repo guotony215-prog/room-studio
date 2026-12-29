@@ -5,6 +5,8 @@
 .hint,.issue,.success{font-size:12px;line-height:1.5;margin:9px 0 0;color:var(--muted)}.issue,.success{padding:9px;border-radius:7px}.issue{color:#a43c2a;background:#fff1e9}.success{color:#24644e;background:#eaf5ed}.conflict-item{white-space:normal;text-align:left;display:block;width:100%;margin:5px 0;font-size:12px;color:#a43c2a;background:#fff7f1;border-color:#efd5c9}.field select{font-size:13px;padding:8px 5px}.tools{flex-wrap:wrap}.tools #doors.active{background:#dceee3;color:#22634e}.status{min-height:42px;height:auto;white-space:normal;flex-wrap:wrap;padding:8px 14px}.inspector .fields+.fields{margin-top:10px}@media(min-width:1051px){main{grid-template-columns:240px minmax(280px,1fr) 290px}}
 
 .diagnostic{margin-top:12px;border:1px solid #eed9cf;border-radius:10px;padding:10px;background:#fffaf7}.diag-head{display:grid;grid-template-columns:1fr auto;gap:2px;align-items:baseline;padding-bottom:10px;border-bottom:1px solid #f0dfd5}.diag-head span{grid-column:1/-1;font-size:12px;color:#8c5848}.diag-head strong{font-size:30px;line-height:1.2;letter-spacing:-.8px;color:#a23f2c;font-variant-numeric:tabular-nums}.diag-head small{font-size:12px;color:#85766e}.leaf-result{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:8px 0 0}.leaf-result b{color:#8c4432}.diag-cause{font-size:11px;color:#a15e4c;margin:2px 0 6px}.move-result{border-top:1px solid #f0dfd5;margin-top:12px;padding-top:10px}.move-result h4{font-size:12px;margin:0 0 5px}.move-best{font-size:12px;color:#24644e;font-weight:650;background:#eaf5ed;border-radius:6px;padding:7px;margin:4px 0 8px}.move-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px}.move-option{display:flex;flex-direction:column;gap:2px;border:1px solid #eaded6;background:#fff;padding:6px;border-radius:6px;font-size:11px;color:#717a76}.move-option b{font-size:14px;font-variant-numeric:tabular-nums;color:#403d36}.move-option.recommended{border-color:#94bda5;background:#edf7ef}.move-option.blocked{background:#f4f1ee;color:#a17b6a}.move-option.blocked b{color:#a17b6a}.move-option small{font-size:10px;white-space:normal}
+
+.door-presets{display:flex;gap:4px;margin:8px 0 12px;flex-wrap:wrap}.door-presets button{padding:5px 7px;font-size:11px;flex:1}.section input[type=range]{accent-color:#22634e;padding:0;box-shadow:none;margin:10px 0 0}.section input[type=range]:focus{outline:2px solid #bedaca}
 </style></head><body>
 <header><div class="brand"><span class="logo">筑</span><div><b>筑间</b><small>房间设计工作室</small></div></div><div class="project"><input id="name" value="我的房间" aria-label="方案名称"><span id="saved">已保存在本机</span></div><div class="head-actions"><button id="undo" title="撤销 Ctrl+Z">↶ 撤销</button><button id="redo" title="重做 Ctrl+Y">↷ 重做</button><button id="export">导出方案</button><button class="share-button" id="share">分享设计</button><button class="primary" id="save">保存</button></div></header>
 <main><aside class="catalog"><div class="side-head"><h2>家具库</h2><p>点击添加，或拖入画布</p></div><input id="search" placeholder="搜索家具…" aria-label="搜索家具"><div id="categories" class="categories"></div><div class="cards" id="cards"></div><button class="custom" id="custom">＋ 自定义家具</button><div class="side-note">尺寸均为常见示例，可按你实际购买的家具调整。</div></aside>
@@ -13,23 +15,33 @@
 <dialog id="shareDialog" aria-labelledby="shareTitle"><div class="dialog-head"><div><h2 id="shareTitle">分享当前设计</h2><p id="shareSummary"></p></div><button id="closeShare" aria-label="关闭">×</button></div><div class="share-preview"><canvas id="shareThumbnail" aria-label="设计预览"></canvas></div><label class="share-link-label" for="shareUrl">分享链接</label><div class="share-link-row"><input id="shareUrl" readonly aria-label="分享链接"><button class="primary" id="copyShare">复制链接</button></div><button id="nativeShare" hidden>通过其他应用分享</button><p id="shareNote">链接保存的是当前布局的快照。爸妈可以直接查看和切换 3D，不需要登录；之后的修改不会自动同步。请只将链接发给你信任的人。</p><p id="shareLength" hidden>家具较多，链接可能较长；如聊天软件截断链接，可改用导出方案。</p></dialog><div id="toast"></div><script>"use strict";
 const $=id=>document.getElementById(id), clone=o=>JSON.parse(JSON.stringify(o)), uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const catalog=[
-['床','bed','卧室',150,200,55,'#d1c0ab'],['双人床','bed','卧室',180,200,55,'#b5c9bd'],['床头柜','cabinet','卧室',45,40,50,'#b79c7e'],['衣柜','wardrobe','收纳',160,60,220,'#c4b092'],['五斗柜','cabinet','收纳',80,45,100,'#b8a08b'],['书柜','shelf','收纳',80,32,190,'#a9b9ad'],['书桌','desk','学习/办公',120,60,75,'#c5a786'],['办公椅','chair','学习/办公',60,60,105,'#859e97'],['三人沙发','sofa','休闲',210,85,85,'#9fb4a5'],['单人沙发','sofa','休闲',85,85,85,'#bcb3a5'],['茶几','table','休闲',100,55,42,'#be9c75'],['电视柜','cabinet','休闲',150,40,45,'#acbbaa'],['餐桌','table','其他',120,75,75,'#c4ab8c'],['地毯','rug','其他',160,200,2,'#d4c7aa'],['绿植','plant','其他',45,45,110,'#6a9472'],['门','door','门窗',90,15,210,'#845f44'],['窗','window','门窗',150,15,120,'#8bbcc9']
+['床','bed','卧室',150,200,55,'#d1c0ab'],['双人床','bed','卧室',180,200,55,'#b5c9bd'],['床头柜','cabinet','卧室',45,40,50,'#b79c7e'],['衣柜','wardrobe','收纳',160,60,220,'#c4b092'],['五斗柜','cabinet','收纳',80,45,100,'#b8a08b'],['书柜','shelf','收纳',80,32,190,'#a9b9ad'],['书桌','desk','学习/办公',120,60,75,'#c5a786'],['办公椅','chair','学习/办公',60,60,105,'#859e97'],['三人沙发','sofa','休闲',210,85,85,'#9fb4a5'],['单人沙发','sofa','休闲',85,85,85,'#bcb3a5'],['茶几','table','休闲',100,55,42,'#be9c75'],['电视柜','cabinet','休闲',150,40,45,'#acbbaa'],['餐桌','table','其他',120,75,75,'#c4ab8c'],['地毯','rug','其他',160,200,2,'#d4c7aa'],['绿植','plant','其他',45,45,110,'#6a9472'],['门','door','门窗',90,15,210,'#845f44'],['窗','window','门窗',150,15,120,'#8bbcc9'],['嵌入式壁橱','builtIn','收纳',160,60,220,'#bca78a'],['悬空吊柜','wallCabinet','收纳',120,35,65,'#c7b69e'],['贴墙落地柜','fixedCabinet','收纳',140,55,220,'#b9b19d']
 ].map(([name,type,cat,w,d,h,color])=>({name,type,cat,w,d,h,color}));
 const defaults=()=>({name:'我的房间',room:{w:420,d:350,h:280,floor:'#e4d4bd',wall:'#f4f2ec'},items:[{...catalog[1],id:uid(),x:18,y:18,r:0},{...catalog[3],id:uid(),x:245,y:15,r:0},{...catalog[6],id:uid(),x:275,y:255,r:0},{...catalog[7],id:uid(),x:305,y:185,r:0},{...catalog[15],id:uid(),x:15,y:335,r:0}]});
-const cabinet=i=>['wardrobe','cabinet','shelf','custom'].includes(i.type);
-const opening=i=>['door','window'].includes(i.type);
+const wallCloset=i=>['builtIn','wallCabinet','fixedCabinet'].includes(i.type);
+const cabinet=i=>['wardrobe','cabinet','shelf','custom'].includes(i.type)||wallCloset(i);
+const physicalDepth=i=>i.type==='builtIn'?Math.max(.1,i.protrusion||0):i.d;
+const baseZ=i=>i.type==='window'?i.sill||0:wallCloset(i)?i.baseZ||0:0;
+const topZ=i=>baseZ(i)+i.h;
+const heightOverlap=(a,b)=>baseZ(a)<topZ(b)-.001&&baseZ(b)<topZ(a)-.001;
+const leafAngle=(i,k)=>i.leafAngles?.[k]??i.openAngle;
+const allTargets=i=>Array.from({length:i.leaves},(_,k)=>leafAngle(i,k));
+const targetLabel=i=>new Set(allTargets(i)).size===1?allTargets(i)[0]+'°':'各扇设定角度';
+const opening=i=>['door','window'].includes(i.type)||wallCloset(i);
 const wallNames={free:'自由摆放',top:'上墙',right:'右墙',bottom:'下墙',left:'左墙'};
 function normalizeItem(i){
  if(cabinet(i)||i.type==='door'){
- i.doorMode=['none','hinged','sliding'].includes(i.doorMode)?i.doorMode:(i.type==='wardrobe'||i.type==='door'?'hinged':'none');
+ i.doorMode=['none','hinged','sliding'].includes(i.doorMode)?i.doorMode:(i.type==='wardrobe'||i.type==='door'||wallCloset(i)?'hinged':'none');
  i.leaves=Math.max(1,Math.min(6,Math.round(Number(i.leaves)||(i.type==='door'?1:2))));
  i.hinges=Array.from({length:i.leaves},(_,k)=>['left','right'].includes(i.hinges?.[k])?i.hinges[k]:(k%2?'right':'left'));
  i.openAngle=Number.isFinite(i.openAngle)?Math.max(0,Math.min(180,i.openAngle)):90;
+ i.leafAngles=Array.from({length:i.leaves},(_,k)=>Number.isFinite(i.leafAngles?.[k])?Math.max(0,Math.min(180,i.leafAngles[k])):null);
  i.slide=Number.isFinite(i.slide)?Math.max(0,Math.min(100,i.slide)):100;
- i.swing=i.swing==='out'?'out':'in';
+ i.swing=i.swing==='out'?'out':'in';i.slideDir=i.slideDir==='left'?'left':'right';
  }
+ if(wallCloset(i)){i.baseZ=i.type==='fixedCabinet'?0:Number.isFinite(i.baseZ)?Math.max(0,Math.min(600,i.baseZ)):i.type==='wallCabinet'?140:0;if(i.type==='builtIn')i.protrusion=Number.isFinite(i.protrusion)?Math.max(0,Math.min(i.d,i.protrusion)):0;}
  if(opening(i)){
- i.wallSide=Object.hasOwn(wallNames,i.wallSide)?i.wallSide:'free';
+ i.wallSide=Object.hasOwn(wallNames,i.wallSide)?i.wallSide:wallCloset(i)?'top':'free';if(wallCloset(i)&&i.wallSide==='free')i.wallSide='top';
  i.offset=Number.isFinite(i.offset)?i.offset:0;
  if(i.type==='window')i.sill=Number.isFinite(i.sill)?Math.max(0,i.sill):90;
  }
@@ -41,7 +53,7 @@ const types=[...new Set(catalog.map(i=>i.type)), 'custom'];
 const colors=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
 const range=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
 function encodePlan(s){
- const data=[2,s.name,[s.room.w,s.room.d,s.room.h,s.room.floor,s.room.wall],s.items.map(i=>[i.name,i.type,i.w,i.d,i.h,i.color,i.x,i.y,i.r,{doorMode:i.doorMode,leaves:i.leaves,hinges:i.hinges,openAngle:i.openAngle,slide:i.slide,swing:i.swing,wallSide:i.wallSide,offset:i.offset,sill:i.sill}])];
+ const data=[2,s.name,[s.room.w,s.room.d,s.room.h,s.room.floor,s.room.wall],s.items.map(i=>[i.name,i.type,i.w,i.d,i.h,i.color,i.x,i.y,i.r,{doorMode:i.doorMode,leaves:i.leaves,hinges:i.hinges,openAngle:i.openAngle,slide:i.slide,slideDir:i.slideDir,swing:i.swing,wallSide:i.wallSide,offset:i.offset,sill:i.sill,baseZ:i.baseZ,protrusion:i.protrusion,leafAngles:i.leafAngles}])];
  const bytes=new TextEncoder().encode(JSON.stringify(data));
  let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
  return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -55,7 +67,7 @@ function decodePlan(code){
  if(!Array.isArray(row))throw Error('invalid item');
  const [name,type,w,d,h,color,x,y,r,ext]=row;
  if(typeof name!=='string'||name.length>500||!types.includes(type)||!range(w,1,2000)||!range(d,1,2000)||!range(h,1,600)||!colors(color)||!range(x,-100000,100000)||!range(y,-100000,100000)||![0,90,180,270].includes(r))throw Error('invalid item');
- return {doorMode:ext?.doorMode,leaves:ext?.leaves,hinges:ext?.hinges,openAngle:ext?.openAngle,slide:ext?.slide,swing:ext?.swing,wallSide:ext?.wallSide,offset:ext?.offset,sill:ext?.sill,name,type,w,d,h,color,x,y,r,cat:catalog.find(i=>i.type===type)?.cat||'其他',id:uid()};
+ return {doorMode:ext?.doorMode,leaves:ext?.leaves,hinges:ext?.hinges,openAngle:ext?.openAngle,slide:ext?.slide,slideDir:ext?.slideDir,swing:ext?.swing,wallSide:ext?.wallSide,offset:ext?.offset,sill:ext?.sill,baseZ:ext?.baseZ,protrusion:ext?.protrusion,leafAngles:ext?.leafAngles,name,type,w,d,h,color,x,y,r,cat:catalog.find(i=>i.type===type)?.cat||'其他',id:uid()};
  });
  return normalizeState({name:data[1],room:{w,d,h,floor,wall},items});
 }
@@ -63,16 +75,17 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem('zhujian-v1'))||
 let sharedMode=false,shareError=false,state=normalizeState(loadLocal());
 if(location.hash.startsWith(SHARE_PREFIX)){try{state=decodePlan(location.hash.slice(SHARE_PREFIX.length));sharedMode=true}catch{shareError=true}}
 
+let previewProgress=new Map(),animationTokens=new Map();
 let sel=null,view='2d',category='全部',zoom=1,angle=0,showGrid=true,showDoors=true,snap=true,history=[],future=[],drag=null,frame=null;
 const canvas=$('canvas'),ctx=canvas.getContext('2d');let W=0,H=0;
-const selected=()=>state.items.find(i=>i.id===sel), bounds=i=>i.r%180===0?{w:i.w,d:i.d}:{w:i.d,d:i.w};
+const selected=()=>state.items.find(i=>i.id===sel), bounds=i=>i.r%180===0?{w:i.w,d:physicalDepth(i)}:{w:physicalDepth(i),d:i.w};
 const round=n=>Math.round(n*10)/10, clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), snapV=n=>snap?Math.round(n/5)*5:round(n);
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(window.tt);window.tt=setTimeout(()=>$('toast').classList.remove('show'),1800)}
 function persist(){if(sharedMode){$('saved').textContent='分享方案 · 未覆盖本机';return}try{localStorage.setItem('zhujian-v1',JSON.stringify(state));$('saved').textContent='已保存在本机'}catch{$('saved').textContent='保存失败，请导出方案'}}
 function checkpoint(){history.push(clone(state));if(history.length>60)history.shift();future=[]}
-function change(fn){checkpoint();fn();refresh();persist()}
-function undo(){if(!history.length)return;future.push(clone(state));state=history.pop();sel=null;refresh();persist()}
-function redo(){if(!future.length)return;history.push(clone(state));state=future.pop();sel=null;refresh();persist()}
+function change(fn){checkpoint();previewProgress.clear();animationTokens.clear();fn();refresh();persist()}
+function undo(){if(!history.length)return;previewProgress.clear();animationTokens.clear();future.push(clone(state));state=history.pop();sel=null;refresh();persist()}
+function redo(){if(!future.length)return;previewProgress.clear();animationTokens.clear();history.push(clone(state));state=future.pop();sel=null;refresh();persist()}
 function refresh(){state.items.forEach(i=>{normalizeItem(i);placeWall(i)}); $('name').value=state.name;$('undo').disabled=!history.length;$('redo').disabled=!future.length;renderProps();draw() }
 function rr(c,x,y,w,h,r=4){c.beginPath();c.roundRect(x,y,w,h,Math.min(r,w/2,h/2));}
 function shape(c,i,w,d){let t=i.type; c.lineWidth=Math.max(1,Math.min(w,d)*.025);c.strokeStyle='#53615b99';c.fillStyle=i.color;
@@ -81,12 +94,12 @@ function shape(c,i,w,d){let t=i.type; c.lineWidth=Math.max(1,Math.min(w,d)*.025)
  const part=(x,y,a,b,col)=>{c.fillStyle=col;rr(c,x*w,y*d,a*w,b*d,3);c.fill();c.stroke()};
  if(t==='bed'){part(.05,.06,.9,.88,'#f4eee5');part(.08,.09,.4,.21,'#fffaf5');part(.52,.09,.4,.21,'#fffaf5');part(.07,.35,.86,.56,i.color)}
  if(t==='sofa'){part(.08,.12,.84,.34,i.color);part(.12,.4,.76,.51,'#e1e7df');part(.02,.15,.1,.77,i.color);part(.88,.15,.1,.77,i.color)}
- if(t==='wardrobe'||t==='shelf'||t==='cabinet'){c.beginPath();c.moveTo(w/2,0);c.lineTo(w/2,d);c.stroke();c.fillStyle='#59635d';c.fillRect(w*.44,d*.76,w*.02,d*.13);c.fillRect(w*.54,d*.76,w*.02,d*.13)}
+ if(cabinet(i)){c.beginPath();c.moveTo(w/2,0);c.lineTo(w/2,d);c.stroke();c.fillStyle='#59635d';c.fillRect(w*.44,d*.76,w*.02,d*.13);c.fillRect(w*.54,d*.76,w*.02,d*.13)}
  if(t==='desk'){part(.07,.06,.86,.88,'#e7d7c2');part(.65,.15,.28,.7,i.color)}
  if(t==='chair'){part(.12,.13,.76,.66,i.color);part(.1,.04,.8,.17,'#586e67')}
  if(t==='rug'){c.strokeStyle='#fff9';c.strokeRect(w*.08,d*.08,w*.84,d*.84)}
  if(t==='window'){part(.02,.15,.96,.7,'#b9e3ea');c.beginPath();c.moveTo(w/2,0);c.lineTo(w/2,d);c.stroke()}
- if(t==='door'){c.fillStyle='#e6c9a4';c.fillRect(0,0,w,d);c.strokeRect(0,0,w,d)}
+ if(t==='door'){c.fillStyle='#e8dfd1';c.fillRect(0,0,w,d);c.strokeStyle='#775e46';c.lineWidth=2;c.strokeRect(0,0,w*.045,d);c.strokeRect(w*.955,0,w*.045,d);c.beginPath();c.moveTo(0,d/2);c.lineTo(w,d/2);c.stroke()}
 }
 function drawCatalog(){let cats=['全部',...new Set(catalog.map(i=>i.cat))];$('categories').innerHTML='';cats.forEach(n=>{let b=document.createElement('button');b.textContent=n;b.className=n===category?'active':'';b.onclick=()=>{category=n;drawCatalog()};$('categories').append(b)});$('cards').innerHTML='';let q=$('search').value.trim();catalog.filter(i=>(category==='全部'||category===i.cat)&&i.name.includes(q)).forEach(i=>{let el=document.createElement('div');el.className='fcard';el.draggable=true;el.tabIndex=0;el.innerHTML='<canvas width="180" height="112"></canvas><b>'+i.name+'</b><small>'+i.w+' × '+i.d+' cm</small>';let cc=el.querySelector('canvas').getContext('2d'),s=Math.min(128/i.w,86/i.d);cc.translate((180-i.w*s)/2,(112-i.d*s)/2);shape(cc,i,i.w*s,i.d*s);el.onclick=()=>add(i);el.onkeydown=e=>{if(e.key==='Enter')add(i)};el.ondragstart=e=>e.dataTransfer.setData('text/plain',String(catalog.indexOf(i)));$('cards').append(el)})}
 function add(base,pos){change(()=>{let i=normalizeItem({...base,id:uid(),r:0,x:0,y:0});let b=bounds(i);i.x=clamp(snapV(pos?pos.x-b.w/2:state.room.w/2-b.w/2),0,Math.max(0,state.room.w-b.w));i.y=clamp(snapV(pos?pos.y-b.d/2:state.room.d/2-b.d/2),0,Math.max(0,state.room.d-b.d));if(opening(i)){let p=pos||{x:state.room.w/2,y:0};i.wallSide=nearestWall(p);i.offset=(['top','bottom'].includes(i.wallSide)?p.x:p.y)-i.w/2;placeWall(i)}state.items.push(i);sel=i.id;view='2d';setView('2d')});toast('已添加 '+base.name)}
@@ -104,50 +117,59 @@ function renderProps(){
  let item=section('选中家具');let i=selected();
  if(!i){note(item,'点击家具设置尺寸、精确位置和开门方式。','empty')}
  else{
- let f=field('名称',i,'name');f.classList.add('full');fields(item,[f,field('宽度 (cm)',i,'w',5,2000,.1),field('进深 (cm)',i,'d',1,2000,.1),field('高度 (cm)',i,'h',1,600,.1),field('颜色',i,'color')]);
+ let f=field('名称',i,'name');f.classList.add('full');fields(item,[f,field('宽度 (cm)',i,'w',5,2000,.1),field(i.type==='door'?'门框深度 (cm)':i.type==='builtIn'?'柜体总深 (cm)':'进深 (cm)',i,'d',1,2000,.1),field('高度 (cm)',i,'h',1,600,.1),field('颜色',i,'color')]);
  let pos=section('精确定位 · cm');let b=bounds(i);
- if(opening(i)){fields(pos,[selectField('所在墙面',i.wallSide,Object.entries(wallNames),v=>{i.wallSide=v;i.offset=['top','bottom'].includes(v)?i.x:i.y;placeWall(i)})]);}
+ if(opening(i)){fields(pos,[selectField('所在墙面',i.wallSide,Object.entries(wallNames).filter(([v])=>!wallCloset(i)||v!=='free'),v=>{i.wallSide=v;i.offset=['top','bottom'].includes(v)?i.x:i.y;placeWall(i)})]);}
  if(opening(i)&&i.wallSide!=='free'){fields(pos,[numberField('距墙起点',i.offset,v=>i.offset=v,0,2000)]);note(pos,'横墙从左端计量，竖墙从上端计量。')}
  else{fields(pos,[numberField('距左墙 / X',i.x,v=>i.x=v),numberField('距上墙 / Y',i.y,v=>i.y=v),numberField('距右墙',state.room.w-i.x-b.w,v=>i.x=round(state.room.w-b.w-v)),numberField('距下墙',state.room.d-i.y-b.d,v=>i.y=round(state.room.d-b.d-v))]);note(pos,'旋转后按家具外轮廓计算，支持 0.1 cm。')}
  let actions=document.createElement('div');actions.className='rowbtn';[['旋转',rotate],['复制',dupe],['删除',remove]].forEach(([label,fn])=>{let btn=document.createElement('button');btn.textContent=label;btn.onclick=fn;actions.append(btn)});pos.append(actions);
+ if(wallCloset(i)){let mount=section('壁橱安装 · cm');let f=[];if(i.type!=='fixedCabinet')f.push(field('柜底离地',i,'baseZ',0,600,.1));if(i.type==='builtIn')f.push(field('突出墙面',i,'protrusion',0,i.d,.1));if(f.length)fields(mount,f);note(mount,i.type==='builtIn'?'嵌入深度 '+round(i.d-i.protrusion)+' cm；只计算突出室内的柜体占地。':i.type==='wallCabinet'?'柜底以下的家具可利用空间，碰撞会按高度判断。':'贴墙落地安装，柜底离地 0 cm。');note(mount,'柜顶离地 '+round(topZ(i))+' cm'+(topZ(i)>state.room.h?' · 超出层高':''),topZ(i)>state.room.h?'issue':'hint')}
  if(i.type==='window'){let win=section('窗户高度 · cm');fields(win,[field('窗台离地',i,'sill',0,600,.1)]);note(win,'窗顶离地 '+round(i.sill+i.h)+' cm'+(i.sill+i.h>state.room.h?' · 超出层高':''),i.sill+i.h>state.room.h?'issue':'hint')}
  if(cabinet(i)||i.type==='door'){let door=section(i.type==='door'?'房门开启':'柜门开启');fields(door,[selectField('门型',i.doorMode,[['none','无门 / 开放式'],['hinged','平开门'],['sliding','推拉门']],v=>i.doorMode=v)]);
  if(i.doorMode!=='none'){fields(door,[numberField('门扇数量',i.leaves,v=>i.leaves=Math.round(v),1,6,1)]);}
- if(i.doorMode==='hinged'){fields(door,[numberField('开启角度 (°)',i.openAngle,v=>i.openAngle=v,0,180,1),...(i.type==='door'?[selectField('开启方向',i.swing,[['in','向内 / 正面'],['out','向外 / 背面']],v=>i.swing=v)]:[])]);let arr=i.hinges.map((h,k)=>selectField('第 '+(k+1)+' 扇铰链',h,[['left','左铰链'],['right','右铰链']],v=>i.hinges[k]=v));fields(door,arr);note(door,'每扇门从家具正面看，由左至右编号。门扇等宽，正面朝向随家具旋转。');let issues=sweepIssues(i);note(door,issues.length?'⚠ 开门受阻：'+issues.join('、'):i.openAngle===0?'当前为关闭状态':'✓ 当前开启范围无碰撞',issues.length?'issue':'success');if(issues.length){let diag=doorDiagnosis(i);if(diag)renderDiagnosis(door,i,diag)}}
- else if(i.doorMode==='sliding'){fields(door,[numberField('滑动开启 (%)',i.slide,v=>i.slide=v,0,100,1)]);note(door,'推拉门示意沿柜体正面横移，不占用额外转动空间。','success')}
+ if(i.doorMode==='hinged'){
+ fields(door,[numberField('统一开启角度 (°)',i.openAngle,v=>{i.openAngle=v;i.leafAngles.fill(null)},0,180,.1),...(i.type==='door'?[selectField('开启方向',i.swing,[['in','向内'],['out','向外']],v=>i.swing=v)]:[])]);
+ let range=document.createElement('input');range.type='range';range.min=0;range.max=180;range.step=1;range.value=i.openAngle;range.setAttribute('aria-label','统一开启角度滑杆');range.onchange=()=>change(()=>{i.openAngle=+range.value;i.leafAngles.fill(null)});door.append(range);
+ let presets=document.createElement('div');presets.className='door-presets';for(let deg of [0,45,90,120,180]){let b=document.createElement('button');b.textContent=deg+'°';b.onclick=()=>change(()=>{i.openAngle=deg;i.leafAngles.fill(null)});presets.append(b)}door.append(presets);
+ for(let k=0;k<i.leaves;k++)fields(door,[selectField('第 '+(k+1)+' 扇铰链',i.hinges[k],[['left','左铰链'],['right','右铰链']],v=>i.hinges[k]=v),numberField('第 '+(k+1)+' 扇角度 (°)',leafAngle(i,k),v=>i.leafAngles[k]=v,0,180,.1)]);
+ let anim=document.createElement('div');anim.className='rowbtn';for(let [label,to] of [['播放开门',1],['关闭预览',0]]){let b=document.createElement('button');b.textContent=label;b.onclick=()=>animateDoor(i,to);anim.append(b)}door.append(anim);note(door,'每扇门可独立设定角度。动画只改变预览，碰撞与分享仍使用设定角度。');
+ let issues=sweepIssues(i);note(door,issues.length?'⚠ 开门受阻：'+issues.join('、'):allTargets(i).every(a=>a===0)?'当前为关闭状态':'✓ 当前开启范围无碰撞',issues.length?'issue':'success');if(issues.length){let diag=doorDiagnosis(i);if(diag)renderDiagnosis(door,i,diag)}
+ } else if(i.doorMode==='sliding'){fields(door,[numberField('滑动开启 (%)',i.slide,v=>i.slide=v,0,100,1),...(i.type==='door'&&i.leaves===1?[selectField('推拉方向',i.slideDir,[['left','向左滑动'],['right','向右滑动']],v=>i.slideDir=v)]:[])]);let anim=document.createElement('div');anim.className='rowbtn';for(let [label,to] of [['播放开门',1],['关闭预览',0]]){let b=document.createElement('button');b.textContent=label;b.onclick=()=>animateDoor(i,to);anim.append(b)}door.append(anim);note(door,'推拉门沿轨道横移；单扇房门可向左或右滑动。尚不检测滑轨方向障碍。','hint')}
  }
  }
- let conflicts=section('开门碰撞检测');let any=false;for(let obj of state.items){let issues=sweepIssues(obj);if(!issues.length)continue;any=true;let btn=document.createElement('button');btn.className='conflict-item';let diag=doorDiagnosis(obj,false);btn.textContent=obj.name+' → '+issues.join('、')+(diag?' · 最多 '+diag.limit.toFixed(1)+'°':'');btn.onclick=()=>{sel=obj.id;renderProps();draw()};conflicts.append(btn)}if(!any)note(conflicts,'当前平开门扫过范围无碰撞。','success');
+ let conflicts=section('开门碰撞检测');let any=false;for(let obj of state.items){let issues=sweepIssues(obj);if(!issues.length)continue;any=true;let btn=document.createElement('button');btn.className='conflict-item';let diag=doorDiagnosis(obj,false);btn.textContent=obj.name+' → '+issues.join('、')+(diag?' · 最多 '+diag.limit.toFixed(1)+'°':'');btn.onclick=()=>{sel=obj.id;renderProps();draw();document.querySelector('.diagnostic')?.scrollIntoView({block:'nearest'})};conflicts.append(btn)}if(!any)note(conflicts,'当前平开门扫过范围无碰撞。','success');
  let layers=section('家具清单 · '+state.items.length),list=document.createElement('div');list.className='itemList';state.items.forEach(i=>{let b=document.createElement('button');b.className=i.id===sel?'active':'';let n=document.createTextNode(i.name),s=document.createElement('span');s.textContent=i.w+'×'+i.d;b.append(n,s);b.onclick=()=>{sel=i.id;renderProps();draw()};list.append(b)});layers.append(list)
 }
 function nearestWall(p){let r=state.room;return Object.entries({top:Math.abs(p.y),right:Math.abs(r.w-p.x),bottom:Math.abs(r.d-p.y),left:Math.abs(p.x)}).sort((a,b)=>a[1]-b[1])[0][0]}
-function placeWall(i){if(!opening(i)||i.wallSide==='free')return;let r=state.room,v=i.wallSide;let horizontal=v==='top'||v==='bottom';i.offset=round(clamp(i.offset,0,Math.max(0,(horizontal?r.w:r.d)-i.w)));i.r={top:0,right:90,bottom:180,left:270}[v];i.x=horizontal?i.offset:v==='right'?r.w-i.d:0;i.y=horizontal?(v==='bottom'?r.d-i.d:0):i.offset;}
-function localPoint(i,x,y){let b=bounds(i),t=i.r*Math.PI/180,dx=x-i.w/2,dy=y-i.d/2;return {x:i.x+b.w/2+dx*Math.cos(t)-dy*Math.sin(t),y:i.y+b.d/2+dx*Math.sin(t)+dy*Math.cos(t)}}
+function placeWall(i){if(!opening(i)||i.wallSide==='free')return;let r=state.room,v=i.wallSide;let horizontal=v==='top'||v==='bottom';i.offset=round(clamp(i.offset,0,Math.max(0,(horizontal?r.w:r.d)-i.w)));i.r={top:0,right:90,bottom:180,left:270}[v];let dep=physicalDepth(i);i.x=horizontal?i.offset:v==='right'?r.w-dep:0;i.y=horizontal?(v==='bottom'?r.d-dep:0):i.offset;}
+function localPoint(i,x,y){let b=bounds(i),t=i.r*Math.PI/180,dx=x-i.w/2,dy=y-physicalDepth(i)/2;return {x:i.x+b.w/2+dx*Math.cos(t)-dy*Math.sin(t),y:i.y+b.d/2+dx*Math.sin(t)+dy*Math.cos(t)}}
 // Door geometry: use a circumscribed polygon for collision tests, so the curved
 // sweep is never underestimated (2° arc segments; drawing uses the true arc).
-function leafSweep(i,k,angle=i.openAngle){
+function leafSweep(i,k,angle=leafAngle(i,k)){
  if(i.doorMode!=='hinged'||angle<=0||!(cabinet(i)||i.type==='door'))return null;
- let len=i.w/i.leaves,y=i.type==='door'?i.d/2:i.d,dir=i.type==='door'&&i.swing==='out'?-1:1,left=i.hinges[k]==='left',hx=(k+(left?0:1))*len,hinge=localPoint(i,hx,y);
+ let len=i.w/i.leaves,y=i.type==='door'?i.d/2:physicalDepth(i),dir=i.type==='door'&&i.swing==='out'?-1:1,left=i.hinges[k]==='left',hx=(k+(left?0:1))*len,hinge=localPoint(i,hx,y);
  const point=(a,r=len)=>localPoint(i,hx+(left?1:-1)*r*Math.cos(a),y+dir*r*Math.sin(a));
  let n=Math.ceil(angle/2),step=angle/n*Math.PI/180,arc=[],poly=[hinge,point(0)];
  for(let j=0;j<=n;j++){arc.push(point(j*step));if(j<n)poly.push(point((j+.5)*step,len/Math.cos(step/2)))}
  poly.push(arc[arc.length-1]);return {hinge,arc,tip:arc[arc.length-1],poly,k};
 }
-function sweeps(i,angle=i.openAngle){if(i.doorMode!=='hinged'||!angle)return [];return Array.from({length:i.leaves},(_,k)=>leafSweep(i,k,angle)).filter(Boolean)}
+function sweeps(i,angle){if(i.doorMode!=='hinged')return [];return Array.from({length:i.leaves},(_,k)=>leafSweep(i,k,angle??leafAngle(i,k))).filter(Boolean)}
+function visualPanels(i){if(i.doorMode!=='hinged')return [];return Array.from({length:i.leaves},(_,k)=>{let len=i.w/i.leaves,left=i.hinges[k]==='left',hx=(k+(left?0:1))*len,y=i.type==='door'?i.d/2:physicalDepth(i),a=leafAngle(i,k)*(showDoors?(previewProgress.get(i.id)??1):0)*Math.PI/180,dir=i.type==='door'&&i.swing==='out'?-1:1;return {hinge:localPoint(i,hx,y),tip:localPoint(i,hx+(left?1:-1)*len*Math.cos(a),y+dir*len*Math.sin(a)),k}})}
+function animateDoor(i,to){showDoors=true;$('doors').classList.add('active');$('doors').setAttribute('aria-pressed','true');let token=uid();animationTokens.set(i.id,token);let from=to===1?0:previewProgress.get(i.id)??1,start=performance.now();function tick(now){if(animationTokens.get(i.id)!==token)return;let t=Math.min(1,(now-start)/650),ease=t*t*(3-2*t);previewProgress.set(i.id,from+(to-from)*ease);draw();if(t<1)requestAnimationFrame(tick)}requestAnimationFrame(tick)}
 function projectPoly(poly,dx,dy){let lo=Infinity,hi=-Infinity;for(let p of poly){let v=p.x*dx+p.y*dy;lo=Math.min(lo,v);hi=Math.max(hi,v)}return [lo,hi]}
 function axes(poly){let arr=[];for(let k=0;k<poly.length;k++){let p=poly[k],q=poly[(k+1)%poly.length],dx=q.y-p.y,dy=p.x-q.x,l=Math.hypot(dx,dy);if(l>1e-7)arr.push([dx/l,dy/l])}return arr}
 function bbox(poly){let [x,X]=projectPoly(poly,1,0),[y,Y]=projectPoly(poly,0,1);return {x,X,y,Y}}
 const EPS=1e-5;
 function polygonsOverlap(a,b){let A=bbox(a),B=bbox(b);if(A.X<=B.x+EPS||B.X<=A.x+EPS||A.Y<=B.y+EPS||B.Y<=A.y+EPS)return false;for(let [dx,dy] of [...axes(a),...axes(b)]){let [lo,hi]=projectPoly(a,dx,dy),[l,h]=projectPoly(b,dx,dy);if(hi<=l+EPS||h<=lo+EPS)return false}return true}
 function footprint(i){let b=bounds(i);return [{x:i.x,y:i.y},{x:i.x+b.w,y:i.y},{x:i.x+b.w,y:i.y+b.d},{x:i.x,y:i.y+b.d}]}
-function solidFurniture(i){return !['rug','door','window'].includes(i.type)}
+function solidFurniture(i){return !['rug','door','window'].includes(i.type)&&!(i.type==='builtIn'&&i.protrusion<=.01)}
 function hitsWall(i,s){let r=state.room;if(i.type==='door'&&i.swing==='out')return false;return s.poly.some(p=>p.x<-.001||p.y<-.001||p.x>r.w+.001||p.y>r.d+.001)}
-function obstaclesFor(i){let res=[];for(let j of state.items){if(j.id===i.id)continue;if(solidFurniture(j))res.push({item:j,name:j.name,kind:'body',poly:footprint(j)});for(let t of sweeps(j))res.push({item:j,name:j.name+'（门扇开启区）',kind:'sweep',poly:t.poly})}return res}
+function obstaclesFor(i){let res=[];for(let j of state.items){if(j.id===i.id||!heightOverlap(i,j))continue;if(solidFurniture(j))res.push({item:j,name:j.name,kind:'body',poly:footprint(j)});for(let t of sweeps(j))res.push({item:j,name:j.name+'（门扇开启区）',kind:'sweep',poly:t.poly})}return res}
 function contacts(i,t,obs){let out=obs.filter(o=>polygonsOverlap(t.poly,o.poly));if(hitsWall(i,t))out.push({item:null,name:'墙面 / 房间边界',kind:'wall'});return out}
 function sweepIssues(i){let sw=sweeps(i);if(!sw.length)return [];let obs=obstaclesFor(i);return [...new Set(sw.flatMap(t=>contacts(i,t,obs).map(o=>o.name)))]}
 // Earliest obstruction is monotone as the swept sector grows; binary search
 // the first contact independently for each leaf (not just the final position).
-function openingLimit(i,k,obs,target=i.openAngle){
+function openingLimit(i,k,obs,target=leafAngle(i,k)){
  let full=leafSweep(i,k,target);if(!full)return 0;let hit=contacts(i,full,obs);if(!hit.length)return target;
  let lo=0,hi=target;for(let n=0;n<18&&hi-lo>.002;n++){let mid=(lo+hi)/2,t=leafSweep(i,k,mid);if(contacts(i,t,hit.filter(o=>o.poly)).length)hi=mid;else lo=mid}
  return Math.max(0,Math.floor((lo+1e-8)*10)/10);
@@ -172,7 +194,7 @@ function movementOptions(i,j,sw){
  return moveDirs.map(v=>{
   let intervals=[];for(let t of sw)for(let p of moving){let interval=translationInterval(t.poly,p,v);if(interval&&interval[1]>0)intervals.push(interval)}
   let minimum=firstClear(intervals),all=[...intervals];
-  if(solidFurniture(j))for(let o of state.items){if(o.id===j.id||!solidFurniture(o))continue;let interval=translationInterval(footprint(o),footprint(j),v);if(interval&&interval[1]>0)all.push(interval)}
+  if(solidFurniture(j))for(let o of state.items){if(o.id===j.id||!solidFurniture(o)||!heightOverlap(j,o))continue;let interval=translationInterval(footprint(o),footprint(j),v);if(interval&&interval[1]>0)all.push(interval)}
   let d=firstClear(all),pos={...j,x:j.x+v.x*d,y:j.y+v.y*d},valid=true,reason='';
   if(opening(j)&&j.wallSide!=='free'&&((['top','bottom'].includes(j.wallSide)&&v.y)||(['left','right'].includes(j.wallSide)&&v.x))){valid=false;reason='固定墙面'}
   else if(pos.x<-.001||pos.y<-.001||pos.x+b.w>r.w+.001||pos.y+b.d>r.d+.001){valid=false;reason=d>minimum?'其他家具或墙面限制':'超出房间'}
@@ -180,49 +202,59 @@ function movementOptions(i,j,sw){
   return {...v,d:valid?d:minimum,minimum,valid,reason}
  });
 }
-function doorDiagnosis(i,includeMoves=true){let sw=sweeps(i);if(!sw.length)return null;let obs=obstaclesFor(i),leaf=sw.map(t=>({k:t.k,hit:contacts(i,t,obs)}));if(!leaf.some(l=>l.hit.length))return null;
- for(let l of leaf)l.limit=l.hit.length?openingLimit(i,l.k,obs):i.openAngle;
+function doorDiagnosis(i,includeMoves=true){let sw=sweeps(i);if(!sw.length)return null;let obs=obstaclesFor(i),leaf=Array.from({length:i.leaves},(_,k)=>{let t=sw.find(t=>t.k===k);return {k,hit:t?contacts(i,t,obs):[]}});if(!leaf.some(l=>l.hit.length))return null;
+ for(let l of leaf)l.limit=l.hit.length?openingLimit(i,l.k,obs):leafAngle(i,l.k);
  let blocked=new Map();for(let l of leaf)for(let o of l.hit)if(o.item)blocked.set(o.item.id,o.item);
- return {limit:Math.min(...leaf.map(l=>l.limit)),leaf,moves:includeMoves?[...blocked.values()].map(j=>({item:j,options:movementOptions(i,j,sw)})):[]};
+ return {limit:Math.min(...leaf.filter(l=>l.hit.length).map(l=>l.limit)),leaf,moves:includeMoves?[...blocked.values()].map(j=>({item:j,options:movementOptions(i,j,sw)})):[]};
 }
 function renderDiagnosis(parent,i,diag){
  let el=document.createElement('div');el.className='diagnostic';parent.append(el);
- let header=document.createElement('div');header.className='diag-head';let caption=document.createElement('span');caption.textContent='当前布局 · 最大无碰撞开启角';let value=document.createElement('strong');value.textContent=diag.limit.toFixed(1)+'°';let target=document.createElement('small');target.textContent='目标 '+i.openAngle+'°';header.append(caption,value,target);el.append(header);
- for(let l of diag.leaf){let p=document.createElement('div');p.className='leaf-result';let name=document.createElement('span');name.textContent='第 '+(l.k+1)+' 扇';let limit=document.createElement('b');limit.textContent=l.hit.length?'约 '+l.limit.toFixed(1)+'°':'可开至 '+i.openAngle+'°';p.append(name,limit);el.append(p);if(l.hit.length)note(el,l.hit.map(o=>o.name).filter((x,k,a)=>a.indexOf(x)===k).join('、'),'diag-cause')}
- for(let {item:j,options} of diag.moves){let group=document.createElement('div');group.className='move-result';let h=document.createElement('h4');h.textContent='移动 '+j.name+'，达到 '+i.openAngle+'°';group.append(h);let possible=options.filter(o=>o.valid).sort((a,b)=>a.d-b.d),best=possible[0];
+ let header=document.createElement('div');header.className='diag-head';let caption=document.createElement('span');caption.textContent='当前布局 · 最大无碰撞开启角';let value=document.createElement('strong');value.textContent=diag.limit.toFixed(1)+'°';let target=document.createElement('small');target.textContent='目标 '+targetLabel(i);header.append(caption,value,target);el.append(header);
+ for(let l of diag.leaf){let p=document.createElement('div');p.className='leaf-result';let name=document.createElement('span');name.textContent='第 '+(l.k+1)+' 扇';let limit=document.createElement('b');limit.textContent=l.hit.length?'约 '+l.limit.toFixed(1)+'°':'可开至 '+leafAngle(i,l.k)+'°';p.append(name,limit);el.append(p);if(l.hit.length)note(el,l.hit.map(o=>o.name).filter((x,k,a)=>a.indexOf(x)===k).join('、'),'diag-cause')}
+ for(let {item:j,options} of diag.moves){let group=document.createElement('div');group.className='move-result';let h=document.createElement('h4');h.textContent='移动 '+j.name+'，达到 '+targetLabel(i);group.append(h);let possible=options.filter(o=>o.valid).sort((a,b)=>a.d-b.d),best=possible[0];
  note(group,best?'推荐 '+best.name+'至少 '+best.d.toFixed(1)+' cm':'四个直线方向暂无可行位置，可调整其他家具或柜门。',best?'move-best':'issue');
  let list=document.createElement('div');list.className='move-grid';for(let o of options){let opt=document.createElement('div');opt.className='move-option'+(o===best?' recommended':'')+(!o.valid?' blocked':'');let a=document.createElement('span');a.textContent=o.name;let b=document.createElement('b');b.textContent=o.d.toFixed(1)+' cm';opt.append(a,b);if(!o.valid||o.d>o.minimum){let c=document.createElement('small');c.textContent=o.valid?'避开柜门需 '+o.minimum.toFixed(1)+' cm，含家具避让':o.reason;opt.append(c)}list.append(opt)}group.append(list);el.append(group);}
  if(diag.leaf.some(l=>l.hit.some(o=>o.kind==='wall')))note(el,'墙面限制不能通过挪动其他家具解决。请调整柜体位置或门的开启方向。','issue');
  note(el,'角度按门扇首次碰撞计算；移动量为沿平面四个方向避开本柜门开启区的估算，已检查目标位置的房间边界和家具本体重叠。多件障碍需分别调整；不检查移动路径、其他柜门的新冲突、门把手及安装余量。建议额外预留 1–2 cm。');
 }
-function drawSweeps(s,fill){for(let i of state.items){let sw=sweeps(i),bad=sweepIssues(i).length>0;ctx.strokeStyle=bad?'#ba422e':'#2c8064';ctx.fillStyle=bad?'#c64d3225':'#28846120';for(let t of sw){let path=ps=>{ctx.beginPath();ps.forEach((p,k)=>k?ctx.lineTo(p.x*s,p.y*s):ctx.moveTo(p.x*s,p.y*s))};if(fill){path(t.poly);ctx.closePath();ctx.fill()}else{ctx.setLineDash([4,3]);ctx.lineWidth=1.3;path(t.arc);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=3;path([t.hinge,t.tip]);ctx.stroke();ctx.beginPath();ctx.arc(t.hinge.x*s,t.hinge.y*s,3,0,Math.PI*2);ctx.fillStyle=ctx.strokeStyle;ctx.fill()}}}}
-function slidingPanels(i){if(i.doorMode!=='sliding')return [];let len=i.w/i.leaves,arr=[];for(let k=0;k<i.leaves;k++){let shift=(k%2===0&&k+1<i.leaves?len:0)*i.slide/100, y=(i.type==='door'?i.d/2:i.d)-(k%2)*3;arr.push([localPoint(i,k*len+shift,y),localPoint(i,(k+1)*len+shift,y)])}return arr}
+function drawSweeps(s,fill){for(let i of state.items){let sw=sweeps(i),contactsBad=sweepIssues(i).length>0;ctx.strokeStyle=contactsBad?'#ba422e':'#2c8064';ctx.fillStyle=contactsBad?'#c64d3225':'#28846120';let path=ps=>{ctx.beginPath();ps.forEach((p,k)=>k?ctx.lineTo(p.x*s,p.y*s):ctx.moveTo(p.x*s,p.y*s))};if(showDoors)for(let t of sw){if(fill){path(t.poly);ctx.closePath();ctx.fill()}else{ctx.setLineDash([4,3]);ctx.lineWidth=1.3;path(t.arc);ctx.stroke();ctx.setLineDash([])}}if(!fill){for(let t of visualPanels(i)){ctx.lineWidth=i.type==='door'?4:3;path([t.hinge,t.tip]);ctx.stroke();ctx.beginPath();ctx.arc(t.hinge.x*s,t.hinge.y*s,3,0,Math.PI*2);ctx.fillStyle=ctx.strokeStyle;ctx.fill()}}}}
+function slidingPanels(i){if(i.doorMode!=='sliding')return [];let len=i.w/i.leaves,arr=[];for(let k=0;k<i.leaves;k++){let shift=(i.type==='door'&&i.leaves===1?(i.slideDir==='left'?-len:len):k%2===0&&k+1<i.leaves?len:0)*i.slide/100*(showDoors?previewProgress.get(i.id)??1:0), y=(i.type==='door'?i.d/2:physicalDepth(i))-(k%2)*3;arr.push([localPoint(i,k*len+shift,y),localPoint(i,(k+1)*len+shift,y)])}return arr}
 function drawSliding(s){for(let i of state.items){ctx.strokeStyle='#28785f';ctx.lineWidth=3;for(let [a,b] of slidingPanels(i)){ctx.beginPath();ctx.moveTo(a.x*s,a.y*s);ctx.lineTo(b.x*s,b.y*s);ctx.stroke()}}}
 function resize(){let r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
-function collision(i,j){if(['rug','door','window'].includes(i.type)||['rug','door','window'].includes(j.type))return false;let a=bounds(i),b=bounds(j);return i.x<j.x+b.w-.1&&i.x+a.w>j.x+.1&&i.y<j.y+b.d-.1&&i.y+a.d>j.y+.1}
-function problems(i){let b=bounds(i);return (i.type==='window'&&i.sill+i.h>state.room.h)|| i.x<0||i.y<0||i.x+b.w>state.room.w+.1||i.y+b.d>state.room.d+.1||state.items.some(j=>j.id!==i.id&&collision(i,j))}
+function collision(i,j){if(!solidFurniture(i)||!solidFurniture(j)||!heightOverlap(i,j))return false;let a=bounds(i),b=bounds(j);return i.x<j.x+b.w-.1&&i.x+a.w>j.x+.1&&i.y<j.y+b.d-.1&&i.y+a.d>j.y+.1}
+function problems(i){let b=bounds(i);return ((i.type==='window'||wallCloset(i))&&topZ(i)>state.room.h)|| i.x<0||i.y<0||i.x+b.w>state.room.w+.1||i.y+b.d>state.room.d+.1||state.items.some(j=>j.id!==i.id&&collision(i,j))}
 function draw(){if(!W||!H)return;ctx.clearRect(0,0,W,H);ctx.fillStyle='#edf1ee';ctx.fillRect(0,0,W,H);$('summary').textContent=(state.room.w*state.room.d/10000).toFixed(2)+' m² · '+state.items.length+' 件家具';let n=state.items.filter(problems).length,m=state.items.filter(i=>sweepIssues(i).length).length;$('warning').textContent=[n?'⚠ '+n+' 件尺寸/位置冲突':'',m?'⚠ '+m+' 件开门受阻':''].filter(Boolean).join(' · ');$('zoomLabel').textContent=Math.round(zoom*100)+'%';if(view==='3d')draw3D();else draw2D()}
 function draw2D(){let {w,d,floor}=state.room,s=Math.min((W-100)/w,(H-105)/d)*zoom;s=Math.max(.05,s);let ox=(W-w*s)/2,oy=(H-d*s)/2;frame={s,ox,oy};ctx.fillStyle='#cdd8d0';for(let x=ox%20;x<W;x+=20)for(let y=oy%20;y<H;y+=20){ctx.fillRect(x,y,1,1)}
  ctx.save();ctx.translate(ox,oy);ctx.shadowColor='#253b2930';ctx.shadowBlur=20;ctx.fillStyle=floor;ctx.fillRect(0,0,w*s,d*s);ctx.shadowBlur=0; if(showGrid){ctx.beginPath();ctx.strokeStyle='#756a5427';ctx.lineWidth=.7;for(let x=0;x<=w;x+=20){ctx.moveTo(x*s,0);ctx.lineTo(x*s,d*s)}for(let y=0;y<=d;y+=20){ctx.moveTo(0,y*s);ctx.lineTo(w*s,y*s)}ctx.stroke()}ctx.lineWidth=7;ctx.strokeStyle='#68736c';ctx.strokeRect(0,0,w*s,d*s);
- if(showDoors)drawSweeps(s,true);let items=[...state.items].sort((a,b)=>(a.type==='rug'?-1:0)-(b.type==='rug'?-1:0));items.forEach(i=>{let b=bounds(i),x=i.x*s,y=i.y*s;ctx.save();ctx.translate(x+b.w*s/2,y+b.d*s/2);ctx.rotate(i.r*Math.PI/180);ctx.translate(-i.w*s/2,-i.d*s/2);shape(ctx,i,i.w*s,i.d*s);ctx.restore();if(i.id===sel||problems(i)){ctx.strokeStyle=problems(i)?'#ca7744':'#22634e';ctx.lineWidth=2;ctx.setLineDash(i.id===sel?[]:[5,4]);ctx.strokeRect(x-2,y-2,b.w*s+4,b.d*s+4);ctx.setLineDash([])}if(b.w*s>42&&b.d*s>24){ctx.font='11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#26362d';ctx.fillText(i.name,x+b.w*s/2,y+b.d*s/2,Math.max(20,b.w*s-6))}});
- if(showDoors){drawSweeps(s,false);drawSliding(s)}let chosen=selected();if(chosen){let b=bounds(chosen);ctx.font='11px sans-serif';ctx.fillStyle='#22634e';ctx.textAlign='center';ctx.fillText(round(b.w)+' × '+round(b.d)+' cm',(chosen.x+b.w/2)*s,(chosen.y+b.d)*s+13);if(cabinet(chosen)){let a=localPoint(chosen,chosen.w*.35,chosen.d),z=localPoint(chosen,chosen.w*.65,chosen.d);ctx.strokeStyle='#22634e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.x*s,a.y*s);ctx.lineTo(z.x*s,z.y*s);ctx.stroke()}}ctx.font='13px sans-serif';ctx.fillStyle='#52625a';ctx.textAlign='center';ctx.strokeStyle='#82938a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(w*s,-19);ctx.moveTo(0,-25);ctx.lineTo(0,-13);ctx.moveTo(w*s,-25);ctx.lineTo(w*s,-13);ctx.stroke();ctx.fillText(w+' cm',w*s/2,-28);ctx.save();ctx.translate(-23,d*s/2);ctx.rotate(-Math.PI/2);ctx.fillText(d+' cm',0,0);ctx.restore();ctx.restore()}
+ for(let i of state.items){if(!['door','window','builtIn'].includes(i.type)||i.wallSide==='free')continue;let p=localPoint(i,0,0),q=localPoint(i,i.w,0);ctx.strokeStyle=floor;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(p.x*s,p.y*s);ctx.lineTo(q.x*s,q.y*s);ctx.stroke()}
+ if(showDoors)drawSweeps(s,true);let items=[...state.items].sort((a,b)=>(a.type==='rug'?-1:0)-(b.type==='rug'?-1:0));items.forEach(i=>{let b=bounds(i),x=i.x*s,y=i.y*s;ctx.save();ctx.translate(x+b.w*s/2,y+b.d*s/2);ctx.rotate(i.r*Math.PI/180);ctx.translate(-i.w*s/2,-physicalDepth(i)*s/2);if(i.type==='builtIn'&&i.protrusion<1){ctx.strokeStyle=i.color;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(i.w*s,0);ctx.stroke()}else{shape(ctx,i,i.w*s,physicalDepth(i)*s);if(i.type==='wallCabinet'){ctx.strokeStyle='#47665d';ctx.setLineDash([4,3]);ctx.strokeRect(0,0,i.w*s,physicalDepth(i)*s);ctx.setLineDash([])}}ctx.restore();if(i.id===sel||problems(i)){ctx.strokeStyle=problems(i)?'#ca7744':'#22634e';ctx.lineWidth=2;ctx.setLineDash(i.id===sel?[]:[5,4]);ctx.strokeRect(x-2,y-2,b.w*s+4,b.d*s+4);ctx.setLineDash([])}if(b.w*s>42&&b.d*s>24){ctx.font='11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#26362d';ctx.fillText(i.name,x+b.w*s/2,y+b.d*s/2,Math.max(20,b.w*s-6))}});
+ drawSweeps(s,false);drawSliding(s);let chosen=selected();if(chosen){let b=bounds(chosen);ctx.font='11px sans-serif';ctx.fillStyle='#22634e';ctx.textAlign='center';ctx.fillText(round(b.w)+' × '+round(b.d)+' cm',(chosen.x+b.w/2)*s,(chosen.y+b.d)*s+13);if(cabinet(chosen)){let a=localPoint(chosen,chosen.w*.35,physicalDepth(chosen)),z=localPoint(chosen,chosen.w*.65,physicalDepth(chosen));ctx.strokeStyle='#22634e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.x*s,a.y*s);ctx.lineTo(z.x*s,z.y*s);ctx.stroke()}}ctx.font='13px sans-serif';ctx.fillStyle='#52625a';ctx.textAlign='center';ctx.strokeStyle='#82938a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(w*s,-19);ctx.moveTo(0,-25);ctx.lineTo(0,-13);ctx.moveTo(w*s,-25);ctx.lineTo(w*s,-13);ctx.stroke();ctx.fillText(w+' cm',w*s/2,-28);ctx.save();ctx.translate(-23,d*s/2);ctx.rotate(-Math.PI/2);ctx.fillText(d+' cm',0,0);ctx.restore();ctx.restore()}
 function shade(hex,p){let v=parseInt(hex.slice(1),16);return '#'+[v>>16,(v>>8)&255,v&255].map(n=>clamp(Math.round(n*p),0,255).toString(16).padStart(2,'0')).join('')}
-function draw3D(){let r=state.room,theta=(45+angle)*Math.PI/180,co=Math.cos(theta),si=Math.sin(theta),sc=Math.min((W-80)/(r.w+r.d),(H-70)/(r.h*.78+(r.w+r.d)*.47))*zoom;sc=Math.max(.05,sc);let cx=W/2,cy=H*.57;const P=(x,y,z)=>{x-=r.w/2;y-=r.d/2;return [cx+(co*x-si*y)*sc,cy+((si*x+co*y)*.47-z*.82)*sc]};function poly(ps,c){ctx.beginPath();ps.forEach((p,k)=>{let q=P(...p);k?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.closePath();ctx.fillStyle=c;ctx.fill();ctx.strokeStyle='#39483f38';ctx.lineWidth=1;ctx.stroke()}
+function draw3D(){let r=state.room,theta=(45+angle)*Math.PI/180,co=Math.cos(theta),si=Math.sin(theta),sc=Math.min((W-80)/(r.w+r.d),(H-70)/(r.h*.78+(r.w+r.d)*.47))*zoom;sc=Math.max(.05,sc);let cx=W/2,cy=H*.57;const P=(x,y,z)=>{x-=r.w/2;y-=r.d/2;return [cx+(co*x-si*y)*sc,cy+((si*x+co*y)*.47-z*.82)*sc]};function poly(ps,c,outline=true){ctx.beginPath();ps.forEach((p,k)=>{let q=P(...p);k?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.closePath();ctx.fillStyle=c;ctx.fill();ctx.strokeStyle='#39483f38';ctx.lineWidth=1;if(outline)ctx.stroke()}
  function box(x,y,z,w,d,h,col){let A=[x,y,z],B=[x+w,y,z],C=[x+w,y+d,z],D=[x,y+d,z],a=[x,y,z+h],b=[x+w,y,z+h],c=[x+w,y+d,z+h],d1=[x,y+d,z+h];if(co>=0)poly([D,C,c,d1],shade(col,.83));else poly([A,B,b,a],shade(col,.83));if(si>=0)poly([B,C,c,b],shade(col,.71));else poly([A,D,d1,a],shade(col,.71));poly([a,b,c,d1],col)}
  poly([[0,0,0],[r.w,0,0],[r.w,r.d,0],[0,r.d,0]],r.floor);
- let wh=r.h;if(si>=0)poly([[0,0,0],[0,r.d,0],[0,r.d,wh],[0,0,wh]],shade(r.wall,.94));else poly([[r.w,0,0],[r.w,r.d,0],[r.w,r.d,wh],[r.w,0,wh]],shade(r.wall,.94));if(co>=0)poly([[0,0,0],[r.w,0,0],[r.w,0,wh],[0,0,wh]],r.wall);else poly([[0,r.d,0],[r.w,r.d,0],[r.w,r.d,wh],[0,r.d,wh]],r.wall);
+ function wallPoint(side,u,z){return side==='top'?[u,0,z]:side==='bottom'?[u,r.d,z]:side==='left'?[0,u,z]:[r.w,u,z]}
+ function wallSurface(side,height,col){let horizontal=['top','bottom'].includes(side),len=horizontal?r.w:r.d,holes=state.items.filter(i=>i.wallSide===side&&['door','window','builtIn'].includes(i.type)).map(i=>({a:clamp(i.offset,0,len),b:clamp(i.offset+i.w,0,len),z:clamp(baseZ(i),0,height),Z:clamp(topZ(i),0,height)})).filter(h=>h.b>h.a&&h.Z>h.z),us=[0,len,...holes.flatMap(h=>[h.a,h.b])].sort((a,b)=>a-b),zs=[0,height,...holes.flatMap(h=>[h.z,h.Z])].sort((a,b)=>a-b);
+ for(let a=0;a<us.length-1;a++)for(let b=0;b<zs.length-1;b++){let u=us[a],v=us[a+1],z=zs[b],Z=zs[b+1];if(v-u<.001||Z-z<.001||holes.some(h=>(u+v)/2>h.a&&(u+v)/2<h.b&&(z+Z)/2>h.z&&(z+Z)/2<h.Z))continue;poly([wallPoint(side,u,z),wallPoint(side,v,z),wallPoint(side,v,Z),wallPoint(side,u,Z)],col,false)}
+ }
+ let rearX=si>=0?'left':'right',rearY=co>=0?'top':'bottom';wallSurface(rearX,r.h,shade(r.wall,.94));wallSurface(rearY,r.h,r.wall);
  const sorted=[...state.items].sort((a,b)=>{let A=bounds(a),B=bounds(b);return ((a.x+A.w/2)*si+(a.y+A.d/2)*co)-((b.x+B.w/2)*si+(b.y+B.d/2)*co)});sorted.forEach(i=>{let {w,d}=bounds(i),x=i.x,y=i.y,h=i.h,c=i.color;let sub=(xx,yy,zz,ww,dd,hh,col)=>{if(i.r===90)box(x+d*0+ d*0 + (i.d-yy-dd),y+xx,zz,dd,ww,hh,col);else if(i.r===180)box(x+i.w-xx-ww,y+i.d-yy-dd,zz,ww,dd,hh,col);else if(i.r===270)box(x+yy,y+i.w-xx-ww,zz,dd,ww,hh,col);else box(x+xx,y+yy,zz,ww,dd,hh,col)};
  if(i.type==='bed'){sub(0,0,0,i.w,i.d,Math.max(10,h*.55),c);sub(3,4,h*.55,i.w-6,i.d-8,h*.30,'#eee7d9');sub(5,8,h*.85,(i.w-15)/2,i.d*.22,8,'#faf6ee');sub(i.w/2+3,8,h*.85,(i.w-15)/2,i.d*.22,8,'#faf6ee');sub(0,0,0,i.w,6,h+30,c);sub(3,i.d*.36,h*.85,i.w-6,i.d*.60,3,c)}
  else if(i.type==='desk'||i.type==='table'){for(let a of [5,i.w-9])for(let b of [5,i.d-9])sub(a,b,0,4,4,h-4,shade(c,.8));sub(0,0,h-4,i.w,i.d,4,c)}
  else if(i.type==='sofa'){sub(0,0,0,i.w,i.d,h*.43,c);sub(0,0,h*.4,i.w,i.d*.2,h*.6,c);sub(0,i.d*.2,h*.4,i.w*.12,i.d*.8,h*.37,c);sub(i.w*.88,i.d*.2,h*.4,i.w*.12,i.d*.8,h*.37,c)}
  else if(i.type==='chair'){sub(i.w*.1,i.d*.1,0,i.w*.8,i.d*.8,h*.45,shade(c,.85));sub(0,0,h*.4,i.w,i.d*.2,h*.6,c);sub(0,i.d*.2,h*.4,i.w,i.d*.75,8,c)}
- else if(i.type==='window'){box(x,y,i.sill,w,d,h,c)}else if(i.type==='door'&&showDoors&&i.doorMode==='hinged'&&i.openAngle){/* open panel below */}else box(x,y,0,w,d,h,c);
- if(showDoors){for(let [a,b] of slidingPanels(i))poly([[a.x,a.y,0],[b.x,b.y,0],[b.x,b.y,h],[a.x,a.y,h]],shade(c,.88));for(let t of sweeps(i)){let a=t.hinge,b=t.tip;poly([[a.x,a.y,0],[b.x,b.y,0],[b.x,b.y,h],[a.x,a.y,h]],sweepIssues(i).length?'#cf8a75':shade(c,.86))}}
- if(i.id===sel){let p=P(x+w/2,y+d/2,h+(i.type==='window'?i.sill:0)+18);ctx.fillStyle='#1b5944';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(i.name,...p)}});
+ else if(i.type==='window'){let z=baseZ(i);box(x,y,z,w,d,h,c);let a=localPoint(i,0,physicalDepth(i)),b=localPoint(i,i.w,physicalDepth(i));poly([[a.x,a.y,z],[b.x,b.y,z],[b.x,b.y,z+h],[a.x,a.y,z+h]],'#a7d2dd');let mid=localPoint(i,i.w/2,physicalDepth(i));ctx.beginPath();ctx.moveTo(...P(mid.x,mid.y,z));ctx.lineTo(...P(mid.x,mid.y,z+h));ctx.strokeStyle='#e1edf0';ctx.lineWidth=2;ctx.stroke()}
+ else if(i.type==='door'){let t=Math.min(4,i.w/10),dep=physicalDepth(i);sub(0,0,0,t,dep,h,shade(c,.75));sub(i.w-t,0,0,t,dep,h,shade(c,.75));sub(0,0,h-t,i.w,dep,t,shade(c,.75))}
+ else if(i.type==='builtIn'){let z=baseZ(i),dep=physicalDepth(i),a=localPoint(i,0,0),b=localPoint(i,i.w,0);poly([[a.x,a.y,z],[b.x,b.y,z],[b.x,b.y,z+h],[a.x,a.y,z+h]],shade(c,.56));if(i.protrusion>.1)box(x,y,z,w,d,h,shade(c,.88));let p=localPoint(i,i.w*.03,dep),q=localPoint(i,i.w*.97,dep);for(let k=1;k<4;k++){let zz=z+h*k/4;ctx.beginPath();ctx.moveTo(...P(p.x,p.y,zz));ctx.lineTo(...P(q.x,q.y,zz));ctx.lineWidth=2;ctx.strokeStyle=shade(c,.8);ctx.stroke()}}
+ else if(cabinet(i)&&i.doorMode==='hinged'){let z=baseZ(i),t=Math.min(3,i.w/10,i.d/4,h/10);sub(0,0,z,i.w,t,h,shade(c,.7));sub(0,0,z,t,i.d,h,c);sub(i.w-t,0,z,t,i.d,h,c);sub(0,0,z,i.w,i.d,t,c);sub(0,0,z+h-t,i.w,i.d,t,c);for(let k=1;k<3;k++)sub(t,t,z+h*k/3,i.w-2*t,i.d-t,t,shade(c,.91))}
+ else box(x,y,baseZ(i),w,d,h,c);
+ {let z=baseZ(i),bad=sweepIssues(i).length>0;for(let [a,b] of slidingPanels(i))poly([[a.x,a.y,z],[b.x,b.y,z],[b.x,b.y,z+h],[a.x,a.y,z+h]],shade(c,.88));for(let t of visualPanels(i)){let a=t.hinge,b=t.tip;poly([[a.x,a.y,z],[b.x,b.y,z],[b.x,b.y,z+h],[a.x,a.y,z+h]],bad&&showDoors?'#cf8a75':shade(c,.86));let handle={x:a.x+(b.x-a.x)*.87,y:a.y+(b.y-a.y)*.87},hp=P(handle.x,handle.y,z+h*(i.type==='door'?.48:.51));ctx.beginPath();ctx.arc(...hp,2.2,0,Math.PI*2);ctx.fillStyle='#5c574b';ctx.fill()}}
+ if(i.id===sel){let p=P(x+w/2,y+d/2,topZ(i)+18);ctx.fillStyle='#1b5944';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(i.name,...p)}});
+ wallSurface(rearX==='left'?'right':'left',14,shade(r.wall,.93));wallSurface(rearY==='top'?'bottom':'top',14,shade(r.wall,.93));
 }
 function point(e){let r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function world(e){let p=point(e);return{x:(p.x-frame.ox)/frame.s,y:(p.y-frame.oy)/frame.s}}
-canvas.onpointerdown=e=>{if(view==='3d'){drag={orbit:true,x:e.clientX,angle};canvas.setPointerCapture(e.pointerId);return}let p=world(e),hit=[...state.items].reverse().find(i=>{let b=bounds(i);return p.x>=i.x&&p.x<=i.x+b.w&&p.y>=i.y&&p.y<=i.y+b.d});sel=hit?.id||null;if(hit){drag={id:hit.id,dx:p.x-hit.x,dy:p.y-hit.y,moved:false,before:clone(state)};canvas.setPointerCapture(e.pointerId)}renderProps();draw()};
+canvas.onpointerdown=e=>{if(view==='3d'){drag={orbit:true,x:e.clientX,angle};canvas.setPointerCapture(e.pointerId);return}let p=world(e),hit=[...state.items].reverse().find(i=>{let b=bounds(i);let pad=i.type==='builtIn'?5/frame.s:0;return p.x>=i.x-pad&&p.x<=i.x+b.w+pad&&p.y>=i.y-pad&&p.y<=i.y+b.d+pad});sel=hit?.id||null;if(!hit){let near=state.items.find(i=>visualPanels(i).some(t=>{let dx=t.tip.x-t.hinge.x,dy=t.tip.y-t.hinge.y,len=dx*dx+dy*dy,u=clamp(((p.x-t.hinge.x)*dx+(p.y-t.hinge.y)*dy)/Math.max(.001,len),0,1);return Math.hypot(p.x-t.hinge.x-u*dx,p.y-t.hinge.y-u*dy)<5/frame.s}));if(near)sel=near.id}if(hit){drag={id:hit.id,dx:p.x-hit.x,dy:p.y-hit.y,moved:false,before:clone(state)};canvas.setPointerCapture(e.pointerId)}renderProps();draw()};
 canvas.onpointermove=e=>{if(!drag)return;if(drag.orbit){angle=drag.angle+(e.clientX-drag.x)*.45;draw();return}let i=selected(),p=world(e);if(!i)return;let x=snapV(p.x-drag.dx),y=snapV(p.y-drag.dy);if(x!==i.x||y!==i.y){drag.moved=true;i.x=x;i.y=y;if(opening(i)&&i.wallSide!=='free'){i.wallSide=nearestWall(p);i.offset=(['top','bottom'].includes(i.wallSide)?p.x:p.y)-i.w/2;placeWall(i)}draw()}};
 canvas.onpointerup=canvas.onpointercancel=()=>{if(drag?.moved){history.push(drag.before);future=[];refresh();persist()}drag=null};
 canvas.ondragover=e=>e.preventDefault();canvas.ondrop=e=>{e.preventDefault();let n=Number(e.dataTransfer.getData('text/plain'));if(view==='2d'&&catalog[n])add(catalog[n],world(e))};
