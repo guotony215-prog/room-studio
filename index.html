@@ -314,11 +314,11 @@ function draw3D(){
  function renderFace(ps,col,mat='matte',edge=false){
   let q=ps.map(p=>P(...p)),x0=Math.min(...q.map(p=>p[0])),x1=Math.max(...q.map(p=>p[0])),y0=Math.min(...q.map(p=>p[1])),y1=Math.max(...q.map(p=>p[1]));path(q);
   ctx.fillStyle=col;ctx.fill();
-  if(mat!=='glass'&&ps.length===4){
+  if(mat!=='glass'&&mat!=='wall'&&ps.length===4){
    let u=Math.hypot(...ps[1].map((v,k)=>v-ps[0][k])),v=Math.hypot(...ps[3].map((v,k)=>v-ps[0][k]));
    if(u>.2&&v>.2){ctx.save();ctx.clip();ctx.transform((q[1][0]-q[0][0])/u,(q[1][1]-q[0][1])/u,(q[3][0]-q[0][0])/v,(q[3][1]-q[0][1])/v,q[0][0],q[0][1]);ctx.fillStyle=ctx.createPattern(tex(col,mat),'repeat');ctx.fillRect(0,0,u,v);ctx.restore()}
   }
-  if(y1-y0>.5){path(q);let g=ctx.createLinearGradient(x0,y0,x1,y1);if(mat==='glass'){g.addColorStop(0,'rgba(234,249,255,.72)');g.addColorStop(.39,'rgba(232,248,255,.1)');g.addColorStop(.44,'rgba(255,255,255,.54)');g.addColorStop(.49,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(55,109,127,.28)')}else {g.addColorStop(0,'rgba(255,250,236,.17)');g.addColorStop(.45,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(35,31,25,.13)')}ctx.fillStyle=g;ctx.fill()}
+  if(y1-y0>.5){path(q);let g=mat==='wall'?ctx.createLinearGradient(0,H*.1,0,H*.82):ctx.createLinearGradient(x0,y0,x1,y1);if(mat==='glass'){g.addColorStop(0,'rgba(234,249,255,.72)');g.addColorStop(.39,'rgba(232,248,255,.1)');g.addColorStop(.44,'rgba(255,255,255,.54)');g.addColorStop(.49,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(55,109,127,.28)')}else if(mat==='wall'){g.addColorStop(0,'rgba(255,252,242,.2)');g.addColorStop(.68,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(55,48,36,.10)')}else {g.addColorStop(0,'rgba(255,250,236,.17)');g.addColorStop(.45,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(35,31,25,.13)')}ctx.fillStyle=g;ctx.fill()}
   if(edge){path(q);ctx.strokeStyle='rgba(58,51,41,.15)';ctx.lineWidth=.65;ctx.stroke()}
  }
  function face(ps,col,mat='matte',edge=false){if(collect)queue.push({d:ps.reduce((n,p)=>n+depth(p),0)/ps.length,draw:()=>renderFace(ps,col,mat,edge)});else renderFace(ps,col,mat,edge)}
@@ -348,7 +348,7 @@ function draw3D(){
  function wallPoint(side,u,z){return side==='top'?[u,0,z]:side==='bottom'?[u,r.d,z]:side==='left'?[0,u,z]:[r.w,u,z]}
  function wallSurface(side,height,col){
   let horizontal=['top','bottom'].includes(side),len=horizontal?r.w:r.d,holes=state.items.filter(i=>i.wallSide===side&&['door','window','builtIn'].includes(i.type)).map(i=>({a:clamp(i.offset,0,len),b:clamp(i.offset+i.w,0,len),z:clamp(baseZ(i),0,height),Z:clamp(topZ(i),0,height)})).filter(h=>h.b>h.a&&h.Z>h.z),us=[0,len,...holes.flatMap(h=>[h.a,h.b])].sort((a,b)=>a-b),zs=[0,height,...holes.flatMap(h=>[h.z,h.Z])].sort((a,b)=>a-b);
-  for(let a=0;a<us.length-1;a++)for(let b=0;b<zs.length-1;b++){let u=us[a],v=us[a+1],z=zs[b],Z=zs[b+1];if(v-u<.001||Z-z<.001||holes.some(h=>(u+v)/2>h.a&&(u+v)/2<h.b&&(z+Z)/2>h.z&&(z+Z)/2<h.Z))continue;face([wallPoint(side,u,z),wallPoint(side,v,z),wallPoint(side,v,Z),wallPoint(side,u,Z)],col,'matte')}
+  for(let a=0;a<us.length-1;a++)for(let b=0;b<zs.length-1;b++){let u=us[a],v=us[a+1],z=zs[b],Z=zs[b+1];if(v-u<.001||Z-z<.001||holes.some(h=>(u+v)/2>h.a&&(u+v)/2<h.b&&(z+Z)/2>h.z&&(z+Z)/2<h.Z))continue;face([wallPoint(side,u,z),wallPoint(side,v,z),wallPoint(side,v,Z),wallPoint(side,u,Z)],col,'wall')}
   // Baseboard follows the solid wall, with door / embedded closet gaps.
   for(let a=0;a<us.length-1;a++){let u=us[a],v=us[a+1];if(v-u<=.001||holes.some(h=>h.z<.1&&(u+v)/2>h.a&&(u+v)/2<h.b))continue;face([wallPoint(side,u,.1),wallPoint(side,v,.1),wallPoint(side,v,Math.min(8,height)),wallPoint(side,u,Math.min(8,height))],shade(col,.85),'matte');line([wallPoint(side,u,Math.min(8,height)),wallPoint(side,v,Math.min(8,height))],'#fff8',.9)}
   line([wallPoint(side,0,height),wallPoint(side,len,height)],'rgba(98,90,77,.22)',1);
